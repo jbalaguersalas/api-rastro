@@ -1,0 +1,5 @@
+# Archivos que Prettier no toca (dist y node_modules ya los ignora por el .gitignore)
+package-lock.json
+coverage/
+# Los textos en Markdown se dejan como están escritos
+*.md

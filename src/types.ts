@@ -14,6 +14,7 @@ export type User = {
   favorites: ObjectId[];
   ratingAverage: number;
   ratingCount: number;
+  passwordHash?: string; // la contraseña cifrada con bcrypt (nunca la contraseña tal cual)
 };
 
 export type Listing = {

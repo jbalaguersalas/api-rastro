@@ -3,6 +3,7 @@ import type { NextFunction, Request, Response } from "express";
 import { rateLimit } from "express-rate-limit";
 import helmet from "helmet";
 import { connectDb, getDb } from "./db";
+import authRouter from "./routes/auth";
 import listingsRouter from "./routes/listings";
 import offersRouter from "./routes/offers";
 
@@ -28,7 +29,7 @@ const CORS_ORIGIN = process.env.CORS_ORIGIN ?? "http://localhost:5173";
 app.use((req, res, next) => {
   res.setHeader("Access-Control-Allow-Origin", CORS_ORIGIN); // quién
   res.setHeader("Access-Control-Allow-Methods", "GET, POST, PATCH, DELETE"); // qué métodos
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type"); // qué cabeceras
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization"); // qué cabeceras (Authorization lleva el token)
   if (req.method === "OPTIONS") {
     res.sendStatus(204); // el navegador pregunta antes: le decimos que sí
     return;
@@ -55,6 +56,7 @@ app.get("/api/health", async (_req, res) => {
   res.json({ status: "ok" });
 });
 
+app.use("/api/auth", authRouter);
 app.use("/api/listings", listingsRouter);
 app.use("/api/offers", offersRouter);
 

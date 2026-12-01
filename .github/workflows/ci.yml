@@ -25,7 +25,7 @@ jobs:
       - name: Revisar el HTML con HTMLHint
         run: npx --yes htmlhint@1 "**/*.html" --ignore "dist/**,build/**,coverage/**"
 
-  # Check 2: revisa el código TypeScript con ESLint (tu script "lint")
+  # Check 2: revisa el código TypeScript con ESLint (tu script "lint") y el formato con Prettier
   lint:
     runs-on: ubuntu-latest
     steps:
@@ -40,3 +40,5 @@ jobs:
         run: npm ci
       - name: Lint
         run: npm run lint
+      - name: Comprobar el formato con Prettier
+        run: npm run format:check

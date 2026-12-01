@@ -93,7 +93,9 @@ router.post("/", async (req, res) => {
   }
 
   const attributes =
-    typeof body.attributes === "object" && body.attributes !== null && !Array.isArray(body.attributes)
+    typeof body.attributes === "object" &&
+    body.attributes !== null &&
+    !Array.isArray(body.attributes)
       ? body.attributes
       : {};
 

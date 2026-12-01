@@ -22,7 +22,7 @@ export const newListingSchema = z.object({
   price: z.number().min(0).max(MAX_PRICE),
   category: requiredText(50),
   city: requiredText(60),
-  sellerId: objectId,
+  // El vendedor no va aquí: es el usuario del token
   // Datos extra del anuncio (talla, color…): como mucho 20, de texto corto o número
   attributes: z
     .record(z.string().max(50), z.union([z.string().max(100), z.number()]))
@@ -34,10 +34,16 @@ export const priceChangeSchema = z.object({
   price: z.number().min(0).max(MAX_PRICE),
 });
 
+// El comprador no va aquí: es el usuario del token
 export const newOfferSchema = z.object({
   listingId: objectId,
-  buyerId: objectId,
   amount: z.number().positive().max(MAX_PRICE),
+});
+
+// bcrypt solo usa los primeros 72 bytes de la contraseña: no dejamos pasar más
+export const loginSchema = z.object({
+  email: z.string().trim().toLowerCase().max(100),
+  password: z.string().min(1).max(72),
 });
 
 // Convierte los errores de Zod en la respuesta que mandamos al cliente

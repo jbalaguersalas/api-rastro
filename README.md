@@ -10,14 +10,35 @@ He hecho la API con Express y TypeScript. Recibe las peticiones, lee o guarda lo
 
 ## Qué se puede hacer
 
+Sin iniciar sesión:
+
 - Ver todos los anuncios.
 - Buscar anuncios por categoría, ciudad o precio máximo.
 - Abrir un anuncio y ver toda su información. Cada vez que alguien lo abre, se le suma una visita.
-- Publicar un anuncio nuevo.
-- Cambiar el precio de un anuncio.
-- Borrar un anuncio.
-- Hacer una oferta por un anuncio.
-- Ver todas las ofertas que tiene un anuncio.
+
+Con sesión iniciada (`POST /api/auth/login` devuelve un token JWT):
+
+- Publicar un anuncio nuevo. El vendedor es quien ha iniciado sesión.
+- Hacer una oferta por un anuncio de otra persona.
+- Solo el vendedor puede cambiar el precio, borrar su anuncio y ver las ofertas que tiene.
+
+## Seguridad
+
+- **Login con JWT**: el token va en la cabecera `Authorization: Bearer <token>` y caduca a las 8 horas. Las contraseñas se guardan cifradas con bcrypt.
+- **Permisos**: el vendedor y el comprador salen del token, no de lo que manda el cliente. Si intentas tocar el anuncio de otra persona, la API responde 403.
+- **Zod** valida todo lo que llega: tipos, longitudes máximas y campos que sobran.
+- **Helmet** añade cabeceras de seguridad.
+- **Límite de peticiones**: 200 cada 15 minutos por IP, y solo 10 intentos de login.
+
+### Cuentas de prueba
+
+Todos los usuarios de los datos de ejemplo tienen la contraseña `rastro1234` (por ejemplo, `ana@rastro.es`). Para ponérsela a una base de datos nueva:
+
+```bash
+npm run set-demo-passwords
+```
+
+Hace falta `JWT_SECRET` en el `.env` (mira `.env.example`).
 
 ## Qué pasa cuando algo sale mal
 

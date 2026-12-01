@@ -1,7 +1,9 @@
 import { Router } from "express";
+import type { Response } from "express";
 import { ObjectId } from "mongodb";
 import type { Filter } from "mongodb";
-import { listingsCollection, offersCollection, usersCollection } from "../db";
+import { currentUser, requireAuth } from "../auth";
+import { listingsCollection, offersCollection } from "../db";
 import { newListingSchema, priceChangeSchema, validationError } from "../schemas";
 import type { Listing } from "../types";
 
@@ -60,19 +62,14 @@ router.get("/:id", async (req, res) => {
   res.json(listing);
 });
 
-router.post("/", async (req, res) => {
+router.post("/", requireAuth, async (req, res) => {
   const parsed = newListingSchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json(validationError(parsed.error));
     return;
   }
   const body = parsed.data;
-
-  const seller = await usersCollection().findOne({ _id: new ObjectId(body.sellerId) });
-  if (!seller) {
-    res.status(400).json({ error: "No existe ningún usuario con ese sellerId" });
-    return;
-  }
+  const seller = currentUser(res); // el vendedor es quien ha iniciado sesión
 
   const newListing: Listing = {
     title: body.title,
@@ -83,7 +80,7 @@ router.post("/", async (req, res) => {
     city: body.city,
     publishedAt: new Date(),
     views: 0,
-    seller: { id: seller._id, name: seller.name },
+    seller: { id: new ObjectId(seller.id), name: seller.name },
     photos: [],
     attributes: body.attributes,
   };
@@ -93,13 +90,32 @@ router.post("/", async (req, res) => {
   res.status(201).json({ _id: result.insertedId, ...newListing });
 });
 
-router.patch("/:id", async (req, res) => {
-  const { id } = req.params;
-
-  if (!ObjectId.isValid(id)) {
+// Busca el anuncio y comprueba que es del usuario que ha iniciado sesión.
+// Si algo falla, responde con el error y devuelve null.
+async function findOwnListing(id: unknown, res: Response) {
+  if (typeof id !== "string" || !ObjectId.isValid(id)) {
     res.status(400).json({ error: "El id no tiene un formato válido" });
-    return;
+    return null;
   }
+
+  const listing = await listingsCollection().findOne({ _id: new ObjectId(id) });
+  if (!listing) {
+    res.status(404).json({ error: "No existe ese anuncio" });
+    return null;
+  }
+
+  // 403: sabemos quién eres, pero este anuncio no es tuyo
+  if (listing.seller.id.toString() !== currentUser(res).id) {
+    res.status(403).json({ error: "Solo el vendedor puede hacer esto" });
+    return null;
+  }
+
+  return listing;
+}
+
+router.patch("/:id", requireAuth, async (req, res) => {
+  const listing = await findOwnListing(req.params.id, res);
+  if (!listing) return;
 
   const parsed = priceChangeSchema.safeParse(req.body);
   if (!parsed.success) {
@@ -107,51 +123,27 @@ router.patch("/:id", async (req, res) => {
     return;
   }
 
-  const listing = await listingsCollection().findOneAndUpdate(
-    { _id: new ObjectId(id) },
+  const updated = await listingsCollection().findOneAndUpdate(
+    { _id: listing._id },
     { $set: { price: parsed.data.price } },
     { returnDocument: "after" },
   );
 
-  if (!listing) {
-    res.status(404).json({ error: "No existe ese anuncio" });
-    return;
-  }
-
-  res.json(listing);
+  res.json(updated);
 });
 
-router.delete("/:id", async (req, res) => {
-  const { id } = req.params;
+router.delete("/:id", requireAuth, async (req, res) => {
+  const listing = await findOwnListing(req.params.id, res);
+  if (!listing) return;
 
-  if (!ObjectId.isValid(id)) {
-    res.status(400).json({ error: "El id no tiene un formato válido" });
-    return;
-  }
-
-  const result = await listingsCollection().deleteOne({ _id: new ObjectId(id) });
-
-  if (result.deletedCount === 0) {
-    res.status(404).json({ error: "No existe ese anuncio" });
-    return;
-  }
-
+  await listingsCollection().deleteOne({ _id: listing._id });
   res.status(204).end();
 });
 
-router.get("/:id/offers", async (req, res) => {
-  const { id } = req.params;
-
-  if (!ObjectId.isValid(id)) {
-    res.status(400).json({ error: "El id no tiene un formato válido" });
-    return;
-  }
-
-  const listing = await listingsCollection().findOne({ _id: new ObjectId(id) });
-  if (!listing) {
-    res.status(404).json({ error: "No existe ese anuncio" });
-    return;
-  }
+// Las ofertas de un anuncio (con el nombre de cada comprador) solo las ve su vendedor
+router.get("/:id/offers", requireAuth, async (req, res) => {
+  const listing = await findOwnListing(req.params.id, res);
+  if (!listing) return;
 
   const offers = await offersCollection().find({ "listing.id": listing._id }).toArray();
   res.json(offers);

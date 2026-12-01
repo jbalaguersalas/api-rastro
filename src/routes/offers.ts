@@ -1,22 +1,18 @@
 import { Router } from "express";
 import { ObjectId } from "mongodb";
 import { listingsCollection, offersCollection, usersCollection } from "../db";
+import { newOfferSchema, validationError } from "../schemas";
 import type { Offer } from "../types";
 
 const router = Router();
 
 router.post("/", async (req, res) => {
-  const { listingId, buyerId, amount } = req.body;
-
-  if (
-    !ObjectId.isValid(listingId) ||
-    !ObjectId.isValid(buyerId) ||
-    typeof amount !== "number" ||
-    amount <= 0
-  ) {
-    res.status(400).json({ error: "Datos no válidos" });
+  const parsed = newOfferSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json(validationError(parsed.error));
     return;
   }
+  const { listingId, buyerId, amount } = parsed.data;
 
   const listing = await listingsCollection().findOne({ _id: new ObjectId(listingId) });
   const buyer = await usersCollection().findOne({ _id: new ObjectId(buyerId) });

@@ -2,15 +2,12 @@ import { Router } from "express";
 import { ObjectId } from "mongodb";
 import type { Filter } from "mongodb";
 import { listingsCollection, offersCollection, usersCollection } from "../db";
+import { newListingSchema, priceChangeSchema, validationError } from "../schemas";
 import type { Listing } from "../types";
 
 const router = Router();
 
 const LIST_FIELDS = { title: 1, price: 1, category: 1, city: 1, status: 1 };
-
-function isNonEmptyText(value: unknown): value is string {
-  return typeof value === "string" && value.trim() !== "";
-}
 
 router.get("/", async (req, res) => {
   const filter: Filter<Listing> = {};
@@ -64,40 +61,18 @@ router.get("/:id", async (req, res) => {
 });
 
 router.post("/", async (req, res) => {
-  const body = req.body ?? {};
-
-  if (
-    !isNonEmptyText(body.title) ||
-    !isNonEmptyText(body.description) ||
-    !isNonEmptyText(body.category) ||
-    !isNonEmptyText(body.city)
-  ) {
-    res.status(400).json({ error: "title, description, category y city son obligatorios" });
+  const parsed = newListingSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json(validationError(parsed.error));
     return;
   }
-
-  if (typeof body.price !== "number" || body.price < 0) {
-    res.status(400).json({ error: "price tiene que ser un número mayor o igual que 0" });
-    return;
-  }
-
-  if (typeof body.sellerId !== "string" || !ObjectId.isValid(body.sellerId)) {
-    res.status(400).json({ error: "sellerId no tiene un formato válido" });
-    return;
-  }
+  const body = parsed.data;
 
   const seller = await usersCollection().findOne({ _id: new ObjectId(body.sellerId) });
   if (!seller) {
     res.status(400).json({ error: "No existe ningún usuario con ese sellerId" });
     return;
   }
-
-  const attributes =
-    typeof body.attributes === "object" &&
-    body.attributes !== null &&
-    !Array.isArray(body.attributes)
-      ? body.attributes
-      : {};
 
   const newListing: Listing = {
     title: body.title,
@@ -110,7 +85,7 @@ router.post("/", async (req, res) => {
     views: 0,
     seller: { id: seller._id, name: seller.name },
     photos: [],
-    attributes,
+    attributes: body.attributes,
   };
 
   const result = await listingsCollection().insertOne(newListing);
@@ -120,21 +95,21 @@ router.post("/", async (req, res) => {
 
 router.patch("/:id", async (req, res) => {
   const { id } = req.params;
-  const body = req.body ?? {};
 
   if (!ObjectId.isValid(id)) {
     res.status(400).json({ error: "El id no tiene un formato válido" });
     return;
   }
 
-  if (typeof body.price !== "number" || body.price < 0) {
-    res.status(400).json({ error: "price tiene que ser un número mayor o igual que 0" });
+  const parsed = priceChangeSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json(validationError(parsed.error));
     return;
   }
 
   const listing = await listingsCollection().findOneAndUpdate(
     { _id: new ObjectId(id) },
-    { $set: { price: body.price } },
+    { $set: { price: parsed.data.price } },
     { returnDocument: "after" },
   );
 

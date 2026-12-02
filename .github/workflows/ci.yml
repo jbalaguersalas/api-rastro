@@ -43,7 +43,7 @@ jobs:
       - name: Comprobar el formato con Prettier
         run: npm run format:check
 
-  # Check 3: los tests (Vitest + Supertest contra una MongoDB en memoria)
+  # Check 3: los tests (Vitest + Supertest contra una MongoDB en memoria) y su cobertura
   test:
     runs-on: ubuntu-latest
     steps:
@@ -56,5 +56,5 @@ jobs:
           cache: npm
       - name: Instalar dependencias
         run: npm ci
-      - name: Tests
-        run: npm test
+      - name: Tests y cobertura
+        run: npm run test:cov

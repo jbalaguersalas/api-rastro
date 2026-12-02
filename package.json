@@ -12,7 +12,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "set-demo-passwords": "tsx --env-file=.env src/scripts/set-demo-passwords.ts",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:cov": "vitest run --coverage"
   },
   "keywords": [],
   "author": "",
@@ -33,6 +34,7 @@
     "@types/jsonwebtoken": "9.0.10",
     "@types/node": "^26.6.6",
     "@types/supertest": "7.2.1",
+    "@vitest/coverage-v8": "5.1.2",
     "eslint": "^10.14.0",
     "globals": "^17.14.0",
     "mongodb-memory-server": "11.4.0",

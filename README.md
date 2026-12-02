@@ -43,7 +43,8 @@ Hace falta `JWT_SECRET` en el `.env` (mira `.env.example`).
 ## Tests
 
 ```bash
-npm test
+npm test          # los tests
+npm run test:cov  # los tests y cuánto código cubren (alrededor del 80 %)
 ```
 
 19 tests con **Vitest** y **Supertest** que hacen peticiones de verdad a la API contra una MongoDB en memoria (`mongodb-memory-server`), así que no tocan ninguna base de datos real. Comprueban sobre todo la seguridad: sin token se responde 401, un usuario no puede cambiar, borrar ni ver las ofertas del anuncio de otro (403), el vendedor y el comprador salen del token aunque el body diga otra cosa, y el login da el mismo error si falla el email o la contraseña. GitHub Actions los ejecuta en cada pull request.

@@ -21,6 +21,11 @@ export function getDb() {
   return db;
 }
 
+// Cierra la conexión (lo usan los tests al terminar)
+export async function closeDb() {
+  await client.close();
+}
+
 export function usersCollection() {
   return getDb().collection<User>("users");
 }

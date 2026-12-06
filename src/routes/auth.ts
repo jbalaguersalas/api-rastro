@@ -27,7 +27,8 @@ router.post("/login", loginLimiter, async (req, res) => {
   }
   const { email, password } = parsed.data;
 
-  const user = await usersCollection().findOne({ email });
+  // $eq: el email se compara siempre como valor, nunca como operador de MongoDB
+  const user = await usersCollection().findOne({ email: { $eq: email } });
   if (!user?.passwordHash) {
     res.status(401).json({ error: WRONG_LOGIN });
     return;

@@ -1,0 +1,16 @@
+# Dependabot revisa las dependencias cada semana y abre un PR cuando hay versiones nuevas o parches de seguridad
+version: 2
+updates:
+  # Dependencias de npm: un solo PR a la semana con todas las actualizaciones juntas
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      dependencies:
+        patterns: ["*"]
+  # Las acciones de los workflows de GitHub Actions
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

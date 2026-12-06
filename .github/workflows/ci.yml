@@ -58,3 +58,13 @@ jobs:
         run: npm ci
       - name: Tests y cobertura
         run: npm run test:cov
+
+  # Dependencias con vulnerabilidades conocidas: falla si alguna de producción es alta o crítica.
+  # No hace falta instalar nada: npm audit lee el package-lock.json
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@v7
+      - name: Revisar las dependencias con npm audit
+        run: npm audit --omit=dev --audit-level=high

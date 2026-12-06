@@ -30,7 +30,7 @@ export function requireAuth(req: Request, res: Response, next: NextFunction) {
 
   try {
     // verify comprueba la firma y la fecha de caducidad. Si algo falla, lanza un error
-    const payload = jwt.verify(token, JWT_SECRET) as jwt.JwtPayload;
+    const payload = jwt.verify(token, JWT_SECRET, { algorithms: ["HS256"] }) as jwt.JwtPayload;
     const user: AuthUser = { id: String(payload.sub), name: String(payload.name) };
     res.locals.user = user;
     next();

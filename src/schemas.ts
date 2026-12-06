@@ -11,6 +11,9 @@ const MAX_PRICE = 1_000_000;
 
 const objectId = z.string().refine((value) => ObjectId.isValid(value), "No es un id válido");
 
+// Nombre de atributo: letras, números, espacios, _ y -. Sin "$" ni ".", que MongoDB trata como operadores y rutas
+const attributeName = z.string().regex(/^[\p{L}\p{N} _-]{1,50}$/u, "Nombre de atributo no válido");
+
 // Texto obligatorio: se quitan los espacios de los lados y no puede quedar vacío
 function requiredText(maxLength: number) {
   return z.string().trim().min(1).max(maxLength);
@@ -25,7 +28,7 @@ export const newListingSchema = z.object({
   // El vendedor no va aquí: es el usuario del token
   // Datos extra del anuncio (talla, color…): como mucho 20, de texto corto o número
   attributes: z
-    .record(z.string().max(50), z.union([z.string().max(100), z.number()]))
+    .record(attributeName, z.union([z.string().max(100), z.number()]))
     .refine((attributes) => Object.keys(attributes).length <= 20, "Como mucho 20 atributos")
     .default({}),
 });

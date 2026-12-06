@@ -70,6 +70,17 @@ describe("POST /api/listings", () => {
 
     expect(res.status).toBe(400);
   });
+
+  it("rechaza atributos con nombres que MongoDB interpreta ($ o .)", async () => {
+    const ana = await createUser("Ana García", "ana@rastro.es");
+
+    const res = await request(app)
+      .post("/api/listings")
+      .set(authHeader(ana.token))
+      .send({ ...newListing, attributes: { $where: "1", "a.b": "x" } });
+
+    expect(res.status).toBe(400);
+  });
 });
 
 describe("PATCH y DELETE /api/listings/:id", () => {

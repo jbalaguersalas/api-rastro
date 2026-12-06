@@ -10,6 +10,7 @@ import type { Listing } from "../types";
 const router = Router();
 
 const LIST_FIELDS = { title: 1, price: 1, category: 1, city: 1, status: 1 };
+const MAX_RESULTS = 100;
 
 router.get("/", async (req, res) => {
   const filter: Filter<Listing> = {};
@@ -35,6 +36,7 @@ router.get("/", async (req, res) => {
     .find(filter)
     .project(LIST_FIELDS)
     .sort({ publishedAt: -1 })
+    .limit(MAX_RESULTS)
     .toArray();
 
   res.json(listings);

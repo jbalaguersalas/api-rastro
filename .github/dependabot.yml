@@ -9,6 +9,10 @@ updates:
     groups:
       dependencies:
         patterns: ["*"]
+    # TypeScript 7 todavía no lo soporta typescript-eslint: lo actualizaremos a mano cuando lo haga
+    ignore:
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
   # Las acciones de los workflows de GitHub Actions
   - package-ecosystem: github-actions
     directory: /

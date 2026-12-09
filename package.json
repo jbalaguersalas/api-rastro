@@ -12,6 +12,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "set-demo-passwords": "tsx --env-file=.env src/scripts/set-demo-passwords.ts",
+    "protect-demo-listings": "tsx --env-file=.env src/scripts/protect-demo-listings.ts",
     "test": "vitest run",
     "test:cov": "vitest run --coverage"
   },

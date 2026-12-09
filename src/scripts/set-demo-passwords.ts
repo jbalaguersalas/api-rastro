@@ -1,6 +1,5 @@
 // Pone una contraseña de prueba a los usuarios que todavía no tienen.
-// Se ejecuta una vez a mano: npm run set-demo-passwords
-// (usa el MONGODB_URI del .env, así que sirve tanto en local como con MongoDB Atlas)
+// Se ejecuta a mano: npm run set-demo-passwords (usa el MONGODB_URI del .env, local o Atlas)
 import bcrypt from "bcryptjs";
 import { connectDb, usersCollection } from "../db";
 
@@ -15,7 +14,7 @@ async function setDemoPasswords() {
     .toArray();
 
   for (const user of users) {
-    // 10 = cuántas vueltas da bcrypt al cifrar. Más vueltas: más lento de romper
+    // 10 = vueltas que da bcrypt al cifrar: más vueltas, más lento de romper
     const passwordHash = await bcrypt.hash(DEMO_PASSWORD, 10);
     await usersCollection().updateOne({ _id: user._id }, { $set: { passwordHash } });
     console.log(`Contraseña puesta a ${user.name} (${user.email})`);

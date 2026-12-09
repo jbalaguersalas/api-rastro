@@ -17,7 +17,7 @@ const loginLimiter = rateLimit({
 
 // El mismo mensaje si falla el email o la contraseña:
 // así nadie puede averiguar qué emails están registrados
-const WRONG_LOGIN = "Email o contraseña incorrectos";
+const WRONG_LOGIN_MESSAGE = "Email o contraseña incorrectos";
 
 router.post("/login", loginLimiter, async (req, res) => {
   const parsed = loginSchema.safeParse(req.body);
@@ -30,14 +30,14 @@ router.post("/login", loginLimiter, async (req, res) => {
   // $eq: el email se compara siempre como valor, nunca como operador de MongoDB
   const user = await usersCollection().findOne({ email: { $eq: email } });
   if (!user?.passwordHash) {
-    res.status(401).json({ error: WRONG_LOGIN });
+    res.status(401).json({ error: WRONG_LOGIN_MESSAGE });
     return;
   }
 
-  // Guardamos la contraseña cifrada con bcrypt; compare cifra la que llega y las compara
-  const passwordOk = await bcrypt.compare(password, user.passwordHash);
-  if (!passwordOk) {
-    res.status(401).json({ error: WRONG_LOGIN });
+  // Solo guardamos la contraseña cifrada: bcrypt cifra la que llega y compara los resultados
+  const isPasswordCorrect = await bcrypt.compare(password, user.passwordHash);
+  if (!isPasswordCorrect) {
+    res.status(401).json({ error: WRONG_LOGIN_MESSAGE });
     return;
   }
 

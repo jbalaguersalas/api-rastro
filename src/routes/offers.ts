@@ -14,7 +14,7 @@ router.post("/", requireAuth, async (req, res) => {
     return;
   }
   const { listingId, amount } = parsed.data;
-  const buyer = currentUser(res); // el comprador es quien ha iniciado sesión
+  const buyer = currentUser(res); // quien oferta es quien ha iniciado sesión
 
   const listing = await listingsCollection().findOne({ _id: new ObjectId(listingId) });
   if (!listing) {

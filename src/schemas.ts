@@ -5,7 +5,7 @@ import { z } from "zod";
 z.config(z.locales.es());
 
 // Qué datos aceptamos en cada petición. Zod comprueba los tipos y los límites,
-// y además borra los campos que no aparecen aquí (por ejemplo, "views" o "status").
+// y además borra los campos que no aparecen aquí (por ejemplo, "views", "status" o "protected").
 
 const MAX_PRICE = 1_000_000;
 

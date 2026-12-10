@@ -26,14 +26,14 @@ app.use((req, _res, next) => {
   next();
 });
 
-// CORS: deja que la web de React llame a la API
-const CORS_ORIGIN = process.env.CORS_ORIGIN ?? "http://localhost:5173";
+// CORS: solo la web de React puede llamar a la API desde el navegador
+const ALLOWED_ORIGIN = process.env.CORS_ORIGIN ?? "http://localhost:5173";
 app.use((req, res, next) => {
-  res.setHeader("Access-Control-Allow-Origin", CORS_ORIGIN); // quién
-  res.setHeader("Access-Control-Allow-Methods", "GET, POST, PATCH, DELETE"); // qué métodos
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization"); // qué cabeceras (Authorization lleva el token)
+  res.setHeader("Access-Control-Allow-Origin", ALLOWED_ORIGIN);
+  res.setHeader("Access-Control-Allow-Methods", "GET, POST, PATCH, DELETE");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization"); // con el token
   if (req.method === "OPTIONS") {
-    res.sendStatus(204); // el navegador pregunta antes: le decimos que sí
+    res.sendStatus(204); // el navegador pregunta antes de la petición de verdad: le decimos que sí
     return;
   }
   next();
@@ -62,17 +62,19 @@ app.use("/api/auth", authRouter);
 app.use("/api/listings", listingsRouter);
 app.use("/api/offers", offersRouter);
 
+// Si ninguna ruta de arriba coincide
 app.use((req, res) => {
   res.status(404).json({ error: `No existe la ruta ${req.method} ${req.url}` });
 });
 
+// Express salta aquí cuando algo lanza un error. Necesita los 4 parámetros para reconocerlo
 app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
   if (err instanceof SyntaxError) {
     res.status(400).json({ error: "El body no es un JSON válido" });
     return;
   }
 
-  if (isTooLarge(err)) {
+  if (isBodyTooLarge(err)) {
     res.status(413).json({ error: "El body es demasiado grande" });
     return;
   }
@@ -82,7 +84,7 @@ app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
 });
 
 // express.json() avisa con un error de tipo "entity.too.large" si el body pasa del límite
-function isTooLarge(err: unknown) {
+function isBodyTooLarge(err: unknown) {
   return (
     typeof err === "object" && err !== null && "type" in err && err.type === "entity.too.large"
   );

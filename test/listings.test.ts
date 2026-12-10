@@ -134,6 +134,52 @@ describe("PATCH y DELETE /api/listings/:id", () => {
   });
 });
 
+describe("anuncios de demostración (protected)", () => {
+  it("ni su vendedor puede cambiarles el precio (403) y siguen igual", async () => {
+    const ana = await createUser("Ana García", "ana@rastro.es");
+    const listingId = await createListing(ana, { protected: true });
+
+    const res = await request(app)
+      .patch(`/api/listings/${listingId}`)
+      .set(authHeader(ana.token))
+      .send({ price: 1 });
+
+    expect(res.status).toBe(403);
+    expect(res.body.error).toMatch(/demostración/);
+    const listing = await request(app).get(`/api/listings/${listingId}`);
+    expect(listing.body.price).toBe(120);
+  });
+
+  it("ni su vendedor puede borrarlos (403) y siguen ahí", async () => {
+    const ana = await createUser("Ana García", "ana@rastro.es");
+    const listingId = await createListing(ana, { protected: true });
+
+    const res = await request(app).delete(`/api/listings/${listingId}`).set(authHeader(ana.token));
+
+    expect(res.status).toBe(403);
+    const stillThere = await request(app).get(`/api/listings/${listingId}`);
+    expect(stillThere.status).toBe(200);
+  });
+
+  it("no se puede poner protected desde el body", async () => {
+    const ana = await createUser("Ana García", "ana@rastro.es");
+
+    const created = await request(app)
+      .post("/api/listings")
+      .set(authHeader(ana.token))
+      .send({ ...newListing, protected: true });
+    const changed = await request(app)
+      .patch(`/api/listings/${created.body._id}`)
+      .set(authHeader(ana.token))
+      .send({ price: 150, protected: true });
+
+    expect(created.status).toBe(201);
+    expect(created.body.protected).toBeUndefined();
+    expect(changed.status).toBe(200);
+    expect(changed.body.protected).toBeUndefined();
+  });
+});
+
 describe("GET /api/listings/:id/offers", () => {
   it("solo el vendedor ve las ofertas de su anuncio", async () => {
     const ana = await createUser("Ana García", "ana@rastro.es");

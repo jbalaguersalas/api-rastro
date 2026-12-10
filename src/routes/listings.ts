@@ -12,6 +12,9 @@ const router = Router();
 const LIST_FIELDS = { title: 1, price: 1, category: 1, city: 1, status: 1 };
 const MAX_RESULTS = 100;
 
+// La cuenta demo es pública: sin esto, cualquiera podría borrar de verdad los anuncios de ejemplo
+const PROTECTED_ERROR = "Este anuncio es de demostración y no se puede modificar ni borrar";
+
 router.get("/", async (req, res) => {
   const filter: Filter<Listing> = {};
 
@@ -119,6 +122,11 @@ router.patch("/:id", requireAuth, async (req, res) => {
   const listing = await findOwnListing(req.params.id, res);
   if (!listing) return;
 
+  if (listing.protected) {
+    res.status(403).json({ error: PROTECTED_ERROR });
+    return;
+  }
+
   const parsed = priceChangeSchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json(validationError(parsed.error));
@@ -137,6 +145,11 @@ router.patch("/:id", requireAuth, async (req, res) => {
 router.delete("/:id", requireAuth, async (req, res) => {
   const listing = await findOwnListing(req.params.id, res);
   if (!listing) return;
+
+  if (listing.protected) {
+    res.status(403).json({ error: PROTECTED_ERROR });
+    return;
+  }
 
   await listingsCollection().deleteOne({ _id: listing._id });
   res.status(204).end();

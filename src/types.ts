@@ -29,6 +29,7 @@ export type Listing = {
   seller: { id: ObjectId; name: string };
   photos: { url: string; order: number }[];
   attributes: Record<string, unknown>;
+  protected?: boolean; // anuncio de ejemplo: no se puede cambiar ni borrar (lo pone un script, nunca el body)
 };
 
 export type Offer = {
